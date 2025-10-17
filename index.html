@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MindMasti — Kids Learning Levels</title>
+  <style>
+    :root{--bg1:#ffecd2;--bg2:#fcb69f;--accent:#6c5ce7;--card:#ffffff;--glass:rgba(255,255,255,0.6)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(135deg,var(--bg1),var(--bg2));display:flex;align-items:center;justify-content:center;padding:32px}
+    .app{width:1100px;max-width:96%;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:70px;height:70px;border-radius:14px;background:linear-gradient(135deg,#ffd89b,#19547b);display:grid;place-items:center;color:white;font-weight:800;font-size:18px;box-shadow:0 8px 20px rgba(0,0,0,0.12)}
+    h1{margin:0;font-size:22px;color:#2b2b2b}
+    p.lead{margin:0;color:#444;opacity:0.9}
+    .progressWrap{display:flex;align-items:center;gap:10px}
+    .progress{height:12px;background:rgba(255,255,255,0.4);border-radius:12px;overflow:hidden;width:280px;box-shadow:inset 0 -2px 6px rgba(0,0,0,0.08)}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#00b894);width:0%;transition:width .6s ease}
+    .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+    .card{background:var(--card);border-radius:12px;padding:12px;position:relative;min-height:110px;box-shadow:0 6px 18px rgba(16,24,40,0.08);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+    .card:hover{transform:translateY(-6px);box-shadow:0 18px 30px rgba(16,24,40,0.12)}
+    .card.locked{opacity:0.6;cursor:default}
+    .card .levelTitle{font-weight:700;font-size:16px;color:#333}
+    .card .meta{margin-top:8px;color:#666;font-size:13px}
+    .lock{position:absolute;right:12px;top:12px;font-size:18px}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:linear-gradient(90deg,#ffeaa7,#fab1a0);font-weight:700;color:#2d3436;font-size:12px}
+    /* modal */
+    .modalBg{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:var(--card);width:900px;max-width:98%;border-radius:12px;padding:18px;box-shadow:0 24px 60px rgba(2,6,23,0.4);max-height:86vh;overflow:auto}
+    .modal h2{margin-top:0}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#00b894);color:white;font-weight:700;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:2px solid rgba(108,92,231,0.12)}
+    .grid2{display:grid;grid-template-columns:1fr 360px;gap:14px}
+    .list{display:flex;flex-wrap:wrap;gap:8px}
+    .pill{padding:8px 10px;border-radius:8px;background:var(--glass);font-weight:600}
+    /* small screens */
+    @media(max-width:920px){.levels{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
+    @media(max-width:560px){.levels{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">MM</div>
+        <div>
+          <h1>MindMasti</h1>
+          <p class="lead">25 playful learning levels — complete to unlock the next</p>
+        </div>
+      </div>
+      <div class="progressWrap">
+        <div class="badge" id="statusBadge">Level 1</div>
+        <div class="progress" title="progress"><i id="progressBar"></i></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="levels" id="levelsGrid"></section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div class="modalBg" id="modalBg">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="modalTitle">Level</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn ghost" id="closeModal">Close</button>
+          <button class="btn" id="completeLevelBtn">Mark Complete</button>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:12px">
+        <div id="modalMain"></div>
+        <aside style="background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.5));padding:12px;border-radius:10px">
+          <h4>How to play</h4>
+          <p id="modalHint">Read and interact with the content. Click <strong>Mark Complete</strong> when comfortable.</p>
+          <hr />
+          <div id="modalRight"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- Data for 25 levels ----
+    const levels = [
+      {id:1,title:'Alphabets',type:'list',items: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')},
+      {id:2,title:'Numbers 1–100',type:'list',items: Array.from({length:100},(_,i)=>i+1)},
+      {id:3,title:'Rivers',type:'list',items:['Ganga','Yamuna','Godavari','Krishna','Kaveri','Narmada','Brahmaputra','Mahanadi','Tapti','Sutlej']},
+      {id:4,title:'Body Parts',type:'list',items:['Head','Eyes','Nose','Mouth','Ear','Hand','Leg','Foot','Heart','Stomach']},
+      {id:5,title:'50 GK Questions',type:'gk',count:50},
+      {id:6,title:'Fruits (20)',type:'list',items:['Apple','Banana','Orange','Mango','Grapes','Pineapple','Papaya','Strawberry','Kiwi','Guava','Cherry','Watermelon','Muskmelon','Peach','Apricot','Plum','Pomegranate','Lemon','Lychee','Fig']},
+      {id:7,title:'Vegetables (20)',type:'list',items:['Potato','Tomato','Onion','Carrot','Cabbage','Cauliflower','Spinach','Peas','Okra','Brinjal','Cucumber','Pumpkin','Beetroot','Radish','Bottle Gourd','Bitter Gourd','Bell Pepper','Sweet Corn','Garlic','Ginger']},
+      {id:8,title:'Colors',type:'list',items:['Red','Blue','Green','Yellow','Orange','Pink','Purple','Brown','Black','White','Grey','Cyan','Magenta']},
+      {id:9,title:'Rhymes',type:'list',items:['Twinkle Twinkle','Baa Baa Black Sheep','Humpty Dumpty','Old MacDonald','Wheels on the Bus']},
+      {id:10,title:'Birds',type:'list',items:['Sparrow','Eagle','Parrot','Crow','Peacock','Kingfisher','Owl','Pigeon','Duck','Woodpecker']},
+      {id:11,title:'Animals',type:'list',items:['Lion','Tiger','Elephant','Bear','Fox','Deer','Monkey','Horse','Cow','Dog']},
+      {id:12,title:'Addition (10 problems)',type:'math',op:'add',count:10},
+      {id:13,title:'Subtraction (20 problems)',type:'math',op:'sub',count:20},
+      {id:14,title:'Multiplication',type:'math',op:'mul',count:12},
+      {id:15,title:'Division',type:'math',op:'div',count:10},
+      {id:16,title:'20 Tables',type:'tables',count:20},
+      {id:17,title:'Mathematical Diagrams',type:'diagram',items:['Circle parts','Square','Triangle','Bar graph','Pie chart']},
+      {id:18,title:'Flowers',type:'list',items:['Rose','Lily','Jasmine','Sunflower','Marigold','Tulip','Orchid','Daisy','Lotus','Hibiscus']},
+      {id:19,title:'Spelling of numbers (up to 50)',type:'spelling',n:50},
+      {id:20,title:'States and Capitals',type:'pairs',items:[['Maharashtra','Mumbai'],['Karnataka','Bengaluru'],['Tamil Nadu','Chennai'],['Telangana','Hyderabad'],['Uttar Pradesh','Lucknow'],['West Bengal','Kolkata']]},
+      {id:21,title:'Districts (sample)',type:'list',items:['Hyderabad','Ranga Reddy','Nalgonda','Karimnagar','Medak','Nizamabad']},
+      {id:22,title:'Countries',type:'list',items:['India','United States','United Kingdom','Canada','Australia','Japan','China','Germany','France','Brazil']},
+      {id:23,title:'20 GK Questions',type:'gk',count:20},
+      {id:24,title:'Fill-in-the-blanks (50)',type:'fillblank',count:50},
+      {id:25,title:'Entertainment: Movie-Emoji & Match',type:'entertain',items:['🦁👑','👨‍🚀🌕','🧙‍♂️🪄','🚢❄️','🦸‍♂️🕷️']}
+    ];
+
+    // simple GK pool (short) for demo — in real app you can expand or fetch a questions bank
+    const gkPool = [
+      {q:'What is the capital of India?',a:'New Delhi'},
+      {q:'How many continents are there?',a:'7'},
+      {q:'Which planet is known as the Red Planet?',a:'Mars'},
+      {q:'What is H2O commonly called?',a:'Water'},
+      {q:'How many minutes in an hour?',a:'60'},
+      {q:'Who is known as the father of computers?',a:'Charles Babbage'},
+      {q:'Which animal is called King of Jungle?',a:'Lion'},
+    ];
+
+    // localStorage progress
+    const PROG_KEY = 'mindmasthi_progress_v1';
+    let progress = JSON.parse(localStorage.getItem(PROG_KEY)) || {completed:[],unlocked:1};
+
+    function saveProgress(){localStorage.setItem(PROG_KEY,JSON.stringify(progress));}
+
+    // render level cards
+    const grid = document.getElementById('levelsGrid');
+    function renderLevels(){
+      grid.innerHTML='';
+      levels.forEach(l=>{
+        const done = progress.completed.includes(l.id);
+        const unlocked = l.id <= progress.unlocked;
+        const card = document.createElement('div');card.className='card'+(unlocked? '':' locked');
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:start">
+            <div>
+              <div class="levelTitle">Level ${l.id}: ${l.title}</div>
+              <div class="meta">${previewText(l)}</div>
+            </div>
+            <div class="lock">${done? '✅': (unlocked? '🔓':'🔒')}</div>
+          </div>
+        `;
+        card.addEventListener('click',()=>{
+          if(!unlocked) return; openModal(l);
+        });
+        grid.appendChild(card);
+      });
+      const pct = Math.round((progress.completed.length/levels.length)*100);
+      document.getElementById('progressBar').style.width = pct+'%';
+      document.getElementById('statusBadge').textContent = `Level ${Math.min(progress.unlocked,25)}`;
+    }
+
+    function previewText(l){
+      if(l.type==='list') return l.items.slice(0,5).join(', ')+ (l.items.length>5? ' ...':'' );
+      if(l.type==='math') return `${l.count} ${l.op==='add'? 'addition': l.op==='sub'? 'subtraction': l.op==='mul'? 'multiplication':'division'} problems`;
+      if(l.type==='gk') return `${l.count} GK questions`;
+      if(l.type==='tables') return `${l.count} tables to learn`;
+      if(l.type==='spelling') return `Spelling of numbers up to ${l.n}`;
+      if(l.type==='pairs') return `States & capitals pairs`;
+      if(l.type==='fillblank') return `50 fill-in-the-blanks`;
+      if(l.type==='entertain') return `Mini fun tasks`;
+      return '';
+    }
+
+    // modal behavior
+    const modalBg = document.getElementById('modalBg');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMain = document.getElementById('modalMain');
+    const modalRight = document.getElementById('modalRight');
+    const completeBtn = document.getElementById('completeLevelBtn');
+    const closeBtn = document.getElementById('closeModal');
+
+    let currentLevel = null;
+
+    closeBtn.onclick = ()=>{modalBg.style.display='none';}
+    modalBg.addEventListener('click',(e)=>{if(e.target===modalBg) modalBg.style.display='none'});
+
+    completeBtn.onclick = ()=>{
+      if(!currentLevel) return;
+      if(!progress.completed.includes(currentLevel.id)){
+        progress.completed.push(currentLevel.id);
+        if(progress.unlocked < currentLevel.id+1) progress.unlocked = Math.min(25,currentLevel.id+1);
+        saveProgress(); renderLevels();
+        alert('Congratulations! Level marked complete. Next level unlocked.');
+        modalBg.style.display='none';
+      }
+    }
+
+    function openModal(l){
+      currentLevel = l;
+      modalTitle.textContent = `Level ${l.id}: ${l.title}`;
+      modalMain.innerHTML = '';
+      modalRight.innerHTML = '';
+      // generate content based on type
+      if(l.type==='list'){
+        const wrap = document.createElement('div'); wrap.className='list';
+        l.items.forEach(it=>{const d=document.createElement('div');d.className='pill';d.textContent=it;wrap.appendChild(d)});
+        modalMain.appendChild(wrap);
+        modalRight.innerHTML = `<p>Tap items and repeat aloud. When comfortable, mark complete.</p>`;
+      } else if(l.type==='gk'){
+        const count = l.count||10; for(let i=0;i<count;i++){const q=gkPool[i % gkPool.length]; const el=document.createElement('div');el.style.marginBottom='8px';el.innerHTML=`<b>Q${i+1}.</b> ${q.q} <div style="margin-top:6px"><input placeholder="Your answer" style="padding:8px;border-radius:8px;width:100%"/></div>`;modalMain.appendChild(el)}
+        modalRight.innerHTML = `<p>Try to answer. We kept questions simple for children.</p>`;
+      } else if(l.type==='math'){
+        const count = l.count||8; for(let i=0;i<count;i++){const a=randomInt(1,20);const b=randomInt(1,20);let q,eAns;
+          if(l.op==='add'){eAns=a+b;q=`${a} + ${b} = `}
+          else if(l.op==='sub'){const A=Math.max(a,b);const B=Math.min(a,b);eAns=A-B;q=`${A} - ${B} = `}
+          else if(l.op==='mul'){eAns=a*b;q=`${a} × ${b} = `}
+          else { // div
+            eAns=Math.floor(a || 1); const prod = eAns * b; q=`${prod} ÷ ${b} = `}
+          const el=document.createElement('div');el.style.marginBottom='8px';el.innerHTML=`<b>Q${i+1}.</b> ${q} <input placeholder="answer" style="padding:6px;border-radius:6px;width:90px;margin-left:8px"/>`;
+          modalMain.appendChild(el);
+        }
+        modalRight.innerHTML = `<p>Kids can solve on paper or type answers. Click Mark Complete when done.</p>`;
+      } else if(l.type==='tables'){
+        for(let t=1;t<=l.count;t++){const el=document.createElement('div');el.className='pill';el.style.margin='4px';el.textContent = `${t} × 1 .. ${t} × 10`;modalMain.appendChild(el)}
+        modalRight.innerHTML = `<p>Practice tables aloud or write them.</p>`;
+      } else if(l.type==='diagram'){
+        modalMain.innerHTML = `<p>Show or draw simple diagrams: circle, square, triangle, bar graph and pie chart. (Provide images in future update.)</p>`;
+      } else if(l.type==='spelling'){
+        const n = l.n||20; for(let i=1;i<=n;i++){const el=document.createElement('div');el.style.marginBottom='6px';el.innerHTML=`<b>${i}.</b> <input placeholder="Spell this number" style="padding:6px;border-radius:6px;width:200px;margin-left:8px"/>`;modalMain.appendChild(el)}
+        modalRight.innerHTML = `<p>Ask child to spell numbers. You can speak them and let them type.</p>`;
+      } else if(l.type==='pairs'){
+        const wrap=document.createElement('div');wrap.className='list';l.items.forEach(pair=>{const d=document.createElement('div');d.className='pill';d.textContent=`${pair[0]} — ${pair[1]}`;wrap.appendChild(d)});modalMain.appendChild(wrap);
+      } else if(l.type==='fillblank'){
+        // generate simple fill blanks using earlier items
+        for(let i=0;i<(l.count||10);i++){
+          const topic = levels[(i % 20)].items || ['Apple','Ball'];
+          const word = Array.isArray(topic)? topic[ i % topic.length ] : 'item';
+          const sentence = `I see a ${word} in the basket.`.replace(word, '_____');
+          const el=document.createElement('div');el.style.marginBottom='8px';el.innerHTML=`<b>${i+1}.</b> ${sentence} <div style="margin-top:6px"><input placeholder="Fill here" style="padding:8px;border-radius:8px;width:100%"/></div>`;modalMain.appendChild(el);
+        }
+        modalRight.innerHTML = `<p>50 short blanks covering previously learned topics. Mark complete when done.</p>`;
+      } else if(l.type==='entertain'){
+        const el=document.createElement('div');el.innerHTML=`<p>Guess the movie from emojis (e.g. 🦁👑 = The Lion King). Or play a quick match game by pairing icons to titles.</p>`;
+        modalMain.appendChild(el);
+      }
+
+      modalBg.style.display='flex';
+    }
+
+    function randomInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+    // initial render
+    renderLevels();
+
+    // helpful tips (save/reset)
+    // add reset shortcut (for demo only) — pressing r while holding ctrl will reset progress
+    window.addEventListener('keydown', (e)=>{if(e.ctrlKey && e.key.toLowerCase()==='r'){if(confirm('Reset progress?')){localStorage.removeItem(PROG_KEY);progress={completed:[],unlocked:1};renderLevels();}}});
+
+    // Small accessibility: focus trap when modal open — basic
+    document.getElementById('closeModal').addEventListener('keydown',(e)=>{if(e.key==='Enter') modalBg.style.display='none'});
+  </script>
+</body>
+</html>
